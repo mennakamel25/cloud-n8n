@@ -1,0 +1,127 @@
+{
+  "id": "9933a28e-db70-4cc5-ba12-df97921a8ddb",
+  "name": "Northfield 3 - Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 3 of 3 — Error Handler\n\nSet this workflow as the 'Error Workflow' in Workflow 2's settings (Workflow 2 → ⋯ menu → Settings → Error Workflow → select this workflow).\n\nAny node failure in Workflow 2 triggers this automatically: classifies the failure, publishes a real alert to the Case Manager via **AWS SNS**, and writes a row to the **RDS Postgres** `error_log` table — both real, not mocked.",
+        "height": 280,
+        "width": 520,
+        "color": 4
+      },
+      "id": "42a486e6-148c-4ca0-83b0-3b6f07082706",
+      "name": "Sticky Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "51d49319-a634-499c-b751-837d2ee6914d",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const err = items[0].json;\nconst nodeName = err.execution?.lastNodeExecuted || err.node?.name || 'unknown';\nconst message = err.execution?.error?.message || err.message || 'unknown error';\nlet category = 'other';\nif (/mail|sms|slack|notif/i.test(nodeName)) category = 'notification_failure';\nelse if (/airtable|postgres|sheet|db/i.test(nodeName)) category = 'data_store_failure';\nelse if (/agent|openai|langchain/i.test(nodeName)) category = 'ai_agent_failure';\nelse if (/webhook/i.test(nodeName)) category = 'webhook_auth_failure';\nreturn [{ json: { category, failing_node: nodeName, error_message: message, workflow: err.workflow?.name || '', timestamp: new Date().toISOString() } }];"
+      },
+      "id": "1080f156-8ab6-48f2-b2ba-377b19d00872",
+      "name": "Classify Error Type",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -140,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "topic",
+        "operation": "publish",
+        "topic": "PASTE_CASE_MANAGER_SNS_TOPIC_ARN_HERE (terraform output sns_case_manager_topic_arn)",
+        "subject": "=Northfield workflow error: {{ $json.category }}",
+        "message": "=Node '{{ $json.failing_node }}' failed in workflow '{{ $json.workflow }}' at {{ $json.timestamp }}.\nCategory: {{ $json.category }}\nError: {{ $json.error_message }}"
+      },
+      "id": "a0bd3283-7159-474d-8b1d-188359f12ccb",
+      "name": "Alert Case Manager",
+      "type": "n8n-nodes-base.awsSns",
+      "typeVersion": 1,
+      "position": [
+        120,
+        40
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO error_log (category, failing_node, error_message, workflow, occurred_at)\nVALUES ($1, $2, $3, $4, $5);",
+        "options": {
+          "queryReplacement": "={{ [$json.category, $json.failing_node, $json.error_message, $json.workflow, $json.timestamp] }}"
+        }
+      },
+      "id": "95e3a0d3-fd60-4353-a4d8-31361f48955f",
+      "name": "Insert Error Log (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        120,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify Error Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Error Type": {
+      "main": [
+        [
+          {
+            "node": "Alert Case Manager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert Error Log (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

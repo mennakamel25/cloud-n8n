@@ -1,0 +1,210 @@
+{
+  "id": "b2d03d07-9621-4338-916b-e6816a6dcff1",
+  "name": "Northfield 1 - Populate RAG Policy Knowledge Base",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 1 of 3 — Populate RAG Knowledge Base\n\nRun this **once** (click 'Test workflow') before using the main intake workflow, and again any time you edit the policy text.\n\nIt chunks the Northfield Policy & Eligibility Guidelines, embeds them with Google Gemini, and stores them in **RDS Postgres (pgvector)**, table `policy_chunks` — this persists across n8n restarts, unlike the original in-memory store.\n\n⚠️ Requires a `Google Gemini(PaLM) Api account` credential AND a `Postgres` credential pointed at the RDS instance from `terraform/`. Run `sql/schema.sql` against that instance first.",
+        "height": 320,
+        "width": 480,
+        "color": 4
+      },
+      "id": "4f4e8394-6a98-4205-a845-665c5adc28d8",
+      "name": "Sticky Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a4f6ab8a-6e5a-4df3-a808-6dacaba8a50c",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Emits one item per policy section so each becomes its own chunk source.\nconst sections = [\n  {\n    \"section\": \"2. Service Scope\",\n    \"text\": \"Northfield currently accepts matters that fall primarily within four practice areas: (1) Housing - eviction, unsafe housing conditions, landlord-tenant disputes, and housing-related notices; (2) Family Law - selected matters involving custody, child support, protective orders, and family-related court deadlines; (3) Immigration - selected non-business immigration matters where volunteer expertise is available; (4) Consumer Debt - debt collection disputes, certain consumer-credit issues, and related notices. Cases outside these areas may be marked as out of scope unless the Case Manager identifies an approved exception or referral pathway.\"\n  },\n  {\n    \"section\": \"3.1 Income Eligibility\",\n    \"text\": \"Applicants generally qualify for standard legal-aid screening when their stated household income is at or below the current project threshold: 1-person household up to 30,000 units annually; 2-person household up to 42,000 units annually; 3-person household up to 52,000 units annually; 4-person household up to 62,000 units annually; for each additional household member add 8,000 units. An applicant whose income exceeds the standard threshold is not automatically rejected when an exception factor applies, but the case must be reviewed by the Case Manager.\"\n  },\n  {\n    \"section\": \"3.2 Geographic Service Area\",\n    \"text\": \"Northfield primarily serves residents whose legal matter is connected to one of the approved service regions: Northfield City, East District, River County, or Lakeside County. A client living outside the service area may still require review if the legal event, court, property, or opposing party is located within an approved region.\"\n  },\n  {\n    \"section\": \"3.3 Capacity\",\n    \"text\": \"Meeting basic eligibility requirements does not guarantee representation. Northfield may be unable to accept a case when no qualified volunteer attorney is available.\"\n  },\n  {\n    \"section\": \"4. Urgency & Fast-Track Guidance\",\n    \"text\": \"The following situations should be considered for urgent review and should not wait for a normal batch process when sufficient information is available: an eviction hearing, removal deadline, or lockout risk within 7 days; a court hearing or filing deadline within 7 days; an immediate risk of serious loss of housing or legal rights; a protective-order or safety-related matter requiring prompt review. A case with a deadline between 8 and 14 days should be marked for priority review. Cases with unclear timing should not be assumed non-urgent; the reviewer may request clarification.\"\n  },\n  {\n    \"section\": \"5. Common Exclusions\",\n    \"text\": \"Excluded matters include: business formation, commercial contracts, or disputes primarily related to operating a business; criminal defense matters, unless explicitly accepted under a separate Northfield program; cases where Northfield has a documented conflict of interest; requests that fall completely outside the approved practice areas and have no authorized referral pathway; matters where the requested action is clearly outside the organization's available volunteer capacity.\"\n  },\n  {\n    \"section\": \"6. Incomplete or Ambiguous Intake Information\",\n    \"text\": \"When key information is missing, the intake should not automatically be classified as ineligible. The Case Manager may request additional information, especially when the missing information could affect urgency, eligibility, or practice-area classification. Missing deadline: request the relevant date or document when possible. Unclear legal issue: request clarification before final classification. Missing income information: mark eligibility as pending rather than automatically eligible or ineligible. Conflicting information: preserve the conflict and route for human review.\"\n  },\n  {\n    \"section\": \"7. Attorney Assignment Principles\",\n    \"text\": \"Volunteer attorneys should be considered based on practice-area relevance, stated availability, and any applicable case restrictions. A volunteer's acceptance is required before assignment is finalized. If a case remains unassigned, the organization should retain visibility into how long it has been waiting and may broaden outreach or escalate according to the operational process designed by the team.\"\n  },\n  {\n    \"section\": \"8. Client Communication Principles\",\n    \"text\": \"Clients should receive confirmation that their intake was received when a reliable communication channel is available. Status updates should avoid implying that legal representation has been guaranteed before an attorney accepts the case. If additional information is required, the request should clearly explain what is needed. Urgent communications should be reviewed appropriately when wording could materially affect the client's understanding of the situation.\"\n  },\n  {\n    \"section\": \"9. Human Review & AI Assistance\",\n    \"text\": \"AI-generated classifications, summaries, urgency assessments, and policy retrieval results are advisory. A designated human reviewer is responsible for the final operational decision. When an AI-assisted recommendation is overridden, the final decision and, where appropriate, the reason for the override should be retained for process traceability.\"\n  }\n];\nreturn sections.map(s => ({ json: { section: s.section, text: `Section ${s.section}: ${s.text}` } }));"
+      },
+      "id": "5eeca640-1ad3-4210-8f36-dab55de9aec6",
+      "name": "Policy Sections (Source Text)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "ed342998-7eca-4f03-abec-067b48e9791c",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        140,
+        320
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkSize": 600,
+        "chunkOverlap": 60
+      },
+      "id": "99cb04d2-f830-4323-a36d-fff15fb3d4dc",
+      "name": "Recursive Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        140,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "section",
+                "value": "={{ $json.section }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "377b6682-5063-4986-965f-45dfa23195fb",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "policy_chunks",
+        "options": {}
+      },
+      "id": "0899403f-37f7-4a53-a8be-6b0dfc9f6c46",
+      "name": "Vector Store - Insert Policy Chunks",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "**To edit the policy text:** open the 'Policy Sections (Source Text)' Code node and edit the `sections` array. Each entry becomes a retrievable, cited chunk (`Section X: ...`).",
+        "height": 180,
+        "width": 380,
+        "color": 6
+      },
+      "id": "be421794-6873-4d0b-aa63-5c9dc8774051",
+      "name": "Sticky Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Policy Sections (Source Text)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Sections (Source Text)": {
+      "main": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Vector Store - Insert Policy Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Store - Insert Policy Chunks",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store - Insert Policy Chunks",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,1603 @@
+{
+  "id": "d63c0c68-2096-47da-96c6-84be44b77e8c",
+  "name": "Northfield 2 - Intake, AI Review & Attorney Assignment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Workflow 2 of 3 — Main Process\n\n**Two ways to trigger it:**\n1. Click 'Test workflow' → runs the built-in sample case (Maria Gomez, urgent eviction).\n2. POST real intake JSON to the Webhook URL shown on the Webhook node.\n\n**Run Workflow 1 first** (same n8n instance) so the RAG vector store has data.\n\nThe two 'Wait' nodes genuinely pause execution — that's the HITL checkpoints. See the README for the exact curl commands to resume them and watch the case move forward.",
+        "height": 320,
+        "width": 560,
+        "color": 4
+      },
+      "id": "710b41ba-207e-424b-9e43-94f5c0acfed7",
+      "name": "Sticky Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "northfield-intake",
+        "responseMode": "onReceived",
+        "responseCode": 200,
+        "options": {}
+      },
+      "id": "d3073fc9-0ebd-4445-8fec-cea3ede232c1",
+      "name": "Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -460,
+        60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b64cd23c-14ee-4f11-8948-841d0a0e1cff",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "client_name",
+              "type": "string",
+              "value": "Maria Gomez"
+            },
+            {
+              "id": "a2",
+              "name": "client_email",
+              "type": "string",
+              "value": "maria.gomez@example.com"
+            },
+            {
+              "id": "a3",
+              "name": "client_phone",
+              "type": "string",
+              "value": "+1-555-0142"
+            },
+            {
+              "id": "a4",
+              "name": "description",
+              "type": "string",
+              "value": "My landlord filed to evict me. I have a hearing at the Northfield City courthouse in 5 days. I fell behind on rent after a medical emergency."
+            },
+            {
+              "id": "a5",
+              "name": "stated_income",
+              "type": "number",
+              "value": "31500"
+            },
+            {
+              "id": "a6",
+              "name": "household_size",
+              "type": "number",
+              "value": "1"
+            },
+            {
+              "id": "a7",
+              "name": "location",
+              "type": "string",
+              "value": "Northfield City"
+            },
+            {
+              "id": "a8",
+              "name": "deadline_date",
+              "type": "string",
+              "value": "={{ $now.plus({ days: 5 }).toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1dda2971-8db3-4d4d-9ebf-c1b86d9bab03",
+      "name": "Sample Intake Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -220,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "client_name",
+              "type": "string",
+              "value": "={{ $json.body.client_name }}"
+            },
+            {
+              "id": "b2",
+              "name": "client_email",
+              "type": "string",
+              "value": "={{ $json.body.client_email }}"
+            },
+            {
+              "id": "b3",
+              "name": "client_phone",
+              "type": "string",
+              "value": "={{ $json.body.client_phone }}"
+            },
+            {
+              "id": "b4",
+              "name": "description",
+              "type": "string",
+              "value": "={{ $json.body.description }}"
+            },
+            {
+              "id": "b5",
+              "name": "stated_income",
+              "type": "number",
+              "value": "={{ $json.body.stated_income }}"
+            },
+            {
+              "id": "b6",
+              "name": "household_size",
+              "type": "number",
+              "value": "={{ $json.body.household_size }}"
+            },
+            {
+              "id": "b7",
+              "name": "location",
+              "type": "string",
+              "value": "={{ $json.body.location }}"
+            },
+            {
+              "id": "b8",
+              "name": "deadline_date",
+              "type": "string",
+              "value": "={{ $json.body.deadline_date }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2330d424-5d82-4be4-a886-14efc819645c",
+      "name": "Normalize From Webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const crypto = require('crypto');\nreturn items.map(item => {\n  item.json.case_id = crypto.randomUUID();\n  item.json.created_at = new Date().toISOString();\n  return item;\n});"
+      },
+      "id": "abc0f32c-1e6b-4b3c-9fbb-b24b3beb5b4d",
+      "name": "Generate Case ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS (\n  SELECT 1 FROM cases\n  WHERE lower(client_email) = lower($1)\n    AND created_at > now() - interval '30 days'\n) AS is_duplicate;",
+        "options": {
+          "queryReplacement": "={{ [$json.client_email] }}"
+        }
+      },
+      "id": "85b44bee-ce70-4978-8736-51e9d3132c0e",
+      "name": "Duplicate Check (Mock Lookup)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        300,
+        160
+      ],
+      "notes": "Real lookup against RDS Postgres `cases` table (last 30 days by email).",
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "dup1",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d08908e9-98d6-4a4a-9971-b13499ed32cb",
+      "name": "Is Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "topic",
+        "operation": "publish",
+        "topic": "PASTE_CASE_MANAGER_SNS_TOPIC_ARN_HERE (terraform output sns_case_manager_topic_arn)",
+        "subject": "=Possible duplicate intake: {{ $json.client_name }}",
+        "message": "=A new intake from {{ $json.client_email }} matched an existing case (case_id {{ $json.case_id }}). Please review before proceeding."
+      },
+      "id": "bd9b859f-dc64-4d14-b209-90b3128f41f8",
+      "name": "Duplicate Found - Notify Case Manager",
+      "type": "n8n-nodes-base.awsSns",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "9eebef2b-30ea-4e7b-9b43-dfe889a5509a",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        420
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"practice_area\",\n    \"eligibility\",\n    \"urgency\",\n    \"missing_fields\",\n    \"reasoning_summary\"\n  ],\n  \"properties\": {\n    \"practice_area\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Housing\",\n        \"Family Law\",\n        \"Immigration\",\n        \"Consumer Debt\",\n        \"Out of Scope\",\n        \"Unclear\"\n      ]\n    },\n    \"practice_area_confidence\": {\n      \"type\": \"number\"\n    },\n    \"eligibility\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"income_status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"within_threshold\",\n            \"above_threshold\",\n            \"pending_missing_income\"\n          ]\n        },\n        \"geographic_status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"in_area\",\n            \"outside_area_needs_review\",\n            \"unclear\"\n          ]\n        },\n        \"exception_factor_present\": {\n          \"type\": \"boolean\"\n        },\n        \"overall_recommendation\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"eligible\",\n            \"review_required\",\n            \"not_eligible\",\n            \"pending\"\n          ]\n        }\n      }\n    },\n    \"urgency\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"level\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"urgent\",\n            \"priority\",\n            \"normal\",\n            \"unclear\"\n          ]\n        },\n        \"deadline_days\": {\n          \"type\": \"number\"\n        },\n        \"reason\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"missing_fields\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"conflicting_fields\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"reasoning_summary\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+      },
+      "id": "d94f69bd-b685-420a-86fd-11b6269ca756",
+      "name": "Classification Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1100,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Assess this Northfield Legal Aid intake and return the structured JSON the parser expects.\n\nClient description: {{ $json.description }}\nStated household income: {{ $json.stated_income }}\nHousehold size: {{ $json.household_size }}\nLocation: {{ $json.location }}\nStated deadline date: {{ $json.deadline_date }}\nToday's date: {{ $now.toISODate() }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are Northfield Legal Aid's intake triage assistant. Apply these rules exactly:\nSCOPE: Housing (eviction, unsafe conditions, landlord-tenant, housing notices), Family Law (custody, child support, protective orders, family court deadlines), Immigration (selected non-business matters), Consumer Debt (debt collection, consumer-credit disputes). Business/commercial matters and criminal defense are Out of Scope unless stated otherwise.\nINCOME THRESHOLDS (annual units): 1 person 30000; 2 people 42000; 3 people 52000; 4 people 62000; +8000 per extra person. Income at or below threshold = within_threshold. Above threshold = above_threshold, but this is NOT an automatic rejection - set overall_recommendation to review_required and set exception_factor_present true if a serious factor exists (e.g. imminent eviction, safety risk). If income is missing, income_status = pending_missing_income and overall_recommendation = pending.\nGEOGRAPHIC AREA: approved regions are Northfield City, East District, River County, Lakeside County. If the client's location is outside these but the hearing/court/property/opposing party is inside one, set geographic_status = outside_area_needs_review, not a rejection.\nURGENCY: deadline within 7 days = urgent. 8-14 days = priority. More than 14 days or no deadline mentioned = normal. If timing is unclear, set level = unclear rather than assuming normal, and add 'hearing_date' to missing_fields if no deadline was given but the description implies one.\nNever silently resolve conflicting information - list it in conflicting_fields instead. Keep reasoning_summary under 40 words."
+        }
+      },
+      "id": "bf93933f-ddfc-42e6-85b0-82bc232a471b",
+      "name": "Classification & Eligibility Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        900,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "mi1",
+              "leftValue": "={{ $json.output.missing_fields.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00b85372-640d-42a2-a9dc-7fc5ce83b30b",
+      "name": "Missing Critical Info?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mi2",
+              "name": "status",
+              "type": "string",
+              "value": "pending_info"
+            },
+            {
+              "id": "mi3",
+              "name": "client_message",
+              "type": "string",
+              "value": "=Thanks for reaching out to Northfield Legal Aid. Before we can review your case, we still need: {{ $json.output.missing_fields.join(', ') }}. Please reply with these details."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "883ad370-89f3-4468-a1f5-d052c7977876",
+      "name": "Compose Missing-Info Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1600,
+        60
+      ],
+      "notes": "PRODUCTION: send this via Gmail/SMS node to the client, then use a Wait (resume: webhook) node to pause until they reply, and re-run the Classification Agent. Simplified to a single response here for demo clarity."
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "id": "9b3dfa84-dce1-4680-9537-6316e5e575cd",
+      "name": "Embeddings Google Gemini (Retrieval)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        620
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "tableName": "policy_chunks",
+        "toolDescription": "Searches the Northfield Legal Aid Policy & Eligibility Guidelines for clauses relevant to a scope, eligibility, urgency, or exclusion question. Always cite the section number returned in metadata.",
+        "topK": 4,
+        "options": {}
+      },
+      "id": "c226d531-ea15-4b90-a056-b392edebca26",
+      "name": "Policy Vector Store (RAG Tool)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        460
+      ],
+      "notes": "Requires Workflow 1 to have populated the `policy_chunks` table in RDS Postgres.",
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"answer\",\n    \"sources\"\n  ],\n  \"properties\": {\n    \"answer\": {\n      \"type\": \"string\"\n    },\n    \"sources\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+      },
+      "id": "93ff6054-ca78-4929-b7c5-0e33ac2ab927",
+      "name": "RAG Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1620,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Using the Northfield policy knowledge base, provide the supporting policy evidence for this case assessment. Cite section numbers explicitly.\n\nPractice area: {{ $node['Classification & Eligibility Agent'].json.output.practice_area }}\nEligibility recommendation: {{ $node['Classification & Eligibility Agent'].json.output.eligibility.overall_recommendation }}\nIncome status: {{ $node['Classification & Eligibility Agent'].json.output.eligibility.income_status }}\nGeographic status: {{ $node['Classification & Eligibility Agent'].json.output.eligibility.geographic_status }}\nUrgency level: {{ $node['Classification & Eligibility Agent'].json.output.urgency.level }}, deadline in {{ $node['Classification & Eligibility Agent'].json.output.urgency.deadline_days }} days.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a policy-evidence assistant for a human Case Manager. Only answer using the northfield_policy search tool's retrieved content - never invent a rule. If nothing relevant is retrieved, say so explicitly. Your answer is advisory evidence for a human, never a final decision."
+        }
+      },
+      "id": "d05301a1-b224-4ec5-a5c8-bc4bcd212514",
+      "name": "Policy Q&A Agent (RAG)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1620,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "f42afb71-2d9b-4e1a-a426-373d7c4d05d2",
+      "name": "Wait - HITL 1 Case Manager Decision",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1880,
+        160
+      ],
+      "notes": "Pauses here. Resume by POSTing to this node's webhook URL (shown in the execution) with JSON body: {\"decision\":\"approve\"} or {\"decision\":\"override\",\"practice_area\":\"...\"} or {\"decision\":\"reject\",\"reason\":\"...\"}. See README."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rj1",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "reject",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f2546b9e-c05e-4960-b198-8b08442d7fd3",
+      "name": "Decision = Reject?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2140,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rj2",
+              "name": "status",
+              "type": "string",
+              "value": "rejected"
+            },
+            {
+              "id": "rj3",
+              "name": "reject_reason",
+              "type": "string",
+              "value": "={{ $json.body.reason || 'Not specified' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14d9cf66-5365-445d-988e-fe4a67e6b1a3",
+      "name": "Compose Rejection Notice",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2400,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "ov1",
+              "leftValue": "={{ $json.body.decision }}",
+              "rightValue": "override",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0305b00f-c47b-41d0-a474-6ced3bbd76c2",
+      "name": "Decision = Override?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2140,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ov2",
+              "name": "final_practice_area",
+              "type": "string",
+              "value": "={{ $json.body.practice_area || $node['Classification & Eligibility Agent'].json.output.practice_area }}"
+            },
+            {
+              "id": "ov3",
+              "name": "override_reason",
+              "type": "string",
+              "value": "={{ $json.body.reason || '' }}"
+            },
+            {
+              "id": "ov4",
+              "name": "decision_source",
+              "type": "string",
+              "value": "case_manager_override"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b82cfaa-855a-47f7-8401-f5b70e830235",
+      "name": "Apply Manager Corrections",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2400,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ap1",
+              "name": "final_practice_area",
+              "type": "string",
+              "value": "={{ $node['Classification & Eligibility Agent'].json.output.practice_area }}"
+            },
+            {
+              "id": "ap2",
+              "name": "decision_source",
+              "type": "string",
+              "value": "case_manager_approved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3b90762-ffff-4c4c-9630-a7ca63b14e32",
+      "name": "Approved - Continue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2400,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ug1",
+                    "leftValue": "={{ $node['Classification & Eligibility Agent'].json.output.urgency.level }}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "outputKey": "urgent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ug2",
+                    "leftValue": "={{ $node['Classification & Eligibility Agent'].json.output.urgency.level }}",
+                    "rightValue": "priority",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "outputKey": "priority"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "ug3",
+                    "leftValue": "={{ $node['Classification & Eligibility Agent'].json.output.urgency.level }}",
+                    "rightValue": "normal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "outputKey": "normal"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "1fb3d26e-1607-43dc-b3d9-c1e138140ee6",
+      "name": "Route by Urgency",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2660,
+        260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d08175ab-8779-42b0-a738-1d273517ae56",
+      "name": "Immediate High-Priority Outreach",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        140
+      ],
+      "notes": "PRODUCTION: trigger parallel SMS + email + Slack push here in addition to the standard notification below."
+    },
+    {
+      "parameters": {},
+      "id": "1def92c0-d160-4241-9530-41157edc92e7",
+      "name": "Standard Matching Queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS practice_area, attorney_id, name, practice_areas, availability, restrictions\nFROM attorneys\nWHERE $1 = ANY(practice_areas)\n  AND availability <> 'unavailable';",
+        "options": {
+          "queryReplacement": "={{ [$json.final_practice_area] }}"
+        }
+      },
+      "id": "297431eb-801e-4dee-8ff7-667bce7b522b",
+      "name": "Attorney Candidate Pool (Mock Directory)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3180,
+        260
+      ],
+      "notes": "Real query against RDS Postgres `attorneys` table, filtered by practice area + availability.",
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"shortlist\"\n  ],\n  \"properties\": {\n    \"shortlist\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"attorney_id\": {\n            \"type\": \"string\"\n          },\n          \"match_score\": {\n            \"type\": \"number\"\n          },\n          \"rationale\": {\n            \"type\": \"string\"\n          }\n        }\n      }\n    }\n  }\n}"
+      },
+      "id": "f77aae50-6d19-4b95-966b-8f8f0af5b105",
+      "name": "Matching Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3440,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Rank these candidate attorneys for the case below. Prefer full availability over limited, and flag any candidate whose restrictions might conflict with the case.\n\nCase practice area: {{ $json.practice_area }}\nCase urgency: {{ $node['Classification & Eligibility Agent'].json.output.urgency.level }}\nCandidates: {{ JSON.stringify($json.candidates) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You rank volunteer attorneys for Northfield Legal Aid. Only include attorneys from the given candidate list. Give each a match_score between 0 and 1 and a one-sentence rationale."
+        }
+      },
+      "id": "fa54f116-41a6-48fe-9b50-9e46344bfebb",
+      "name": "Attorney-Matching Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3440,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const shortlist = items[0].json.output.shortlist;\nconst messages = shortlist.map(a => ({\n  attorney_id: a.attorney_id,\n  message: `You have a new ${$node['Classification & Eligibility Agent'].json.output.practice_area} case available (match score ${a.match_score}). Reply to accept.`\n}));\nreturn [{ json: { notifications_sent: messages, shortlist } }];"
+      },
+      "id": "3cc79eb4-fb9a-4779-9679-8a71756c77ae",
+      "name": "Format Notifications (Simulated Send)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        260
+      ],
+      "notes": "DEMO ONLY: replace with Gmail/Twilio/Slack nodes looping over the shortlist to actually notify each attorney."
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 10,
+        "resumeUnit": "minutes",
+        "options": {}
+      },
+      "id": "d1dfb41b-6d6e-4397-81a7-4b954bf7a837",
+      "name": "Wait - Attorney Acceptance (SLA)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3960,
+        260
+      ],
+      "notes": "Pauses until an attorney accepts OR the SLA timer expires (demo: 10 minutes; production: hours/days per Section 4 of the Guidelines). Resume by POSTing {\"attorney_id\":\"atty_001\"} to this node's webhook URL to simulate acceptance."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "acc1",
+              "leftValue": "={{ $json.body?.attorney_id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fd3c021b-504d-496b-8d07-47c01e35387a",
+      "name": "Attorney Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4220,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf1",
+              "name": "status",
+              "type": "string",
+              "value": "assigned"
+            },
+            {
+              "id": "cf2",
+              "name": "assigned_attorney_id",
+              "type": "string",
+              "value": "={{ $json.body.attorney_id }}"
+            },
+            {
+              "id": "cf3",
+              "name": "assigned_at",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "21239833-198e-4e89-b084-e2d9d97ad1cf",
+      "name": "Confirm Assignment",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        4480,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: {\n  case_id: $node['Generate Case ID'].json.case_id,\n  classification: $node['Classification & Eligibility Agent'].json.output,\n  policy_evidence: $node['Policy Q&A Agent (RAG)'].json.output,\n  assignment: items[0].json,\n  logged_at: new Date().toISOString(),\n} }];"
+      },
+      "id": "a2345d48-fd7f-49a4-8284-818982c6d1c1",
+      "name": "Build Audit Log Entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4740,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "topic",
+        "operation": "publish",
+        "topic": "PASTE_CASE_MANAGER_SNS_TOPIC_ARN_HERE (terraform output sns_case_manager_topic_arn)",
+        "subject": "=SLA escalation: case {{ $node['Generate Case ID'].json.case_id }}",
+        "message": "=No attorney accepted case {{ $node['Generate Case ID'].json.case_id }} ({{ $node['Classification & Eligibility Agent'].json.output.practice_area }}) within the SLA window. Please broaden outreach or escalate manually."
+      },
+      "id": "5b8d3cdc-1fb2-4d9d-b01c-4a2b96c1f89f",
+      "name": "HITL 2 - Escalate to Case Manager",
+      "type": "n8n-nodes-base.awsSns",
+      "typeVersion": 1,
+      "position": [
+        4480,
+        380
+      ],
+      "notes": "Fires automatically when Wait - Attorney Acceptance (SLA) times out (Policy §7).",
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "PASTE_YOUR_VERIFIED_SES_SENDER_EMAIL_HERE",
+        "toAddresses": "={{ [$json.client_email] }}",
+        "subject": "Northfield Legal Aid — we received your request",
+        "message": "=Hi {{ $json.client_name }}, thanks for reaching out to Northfield Legal Aid. We've received your intake (reference {{ $json.case_id }}) and a Case Manager will review it shortly. This confirms receipt only — it does not guarantee representation."
+      },
+      "id": "2c343ca9-9e3a-4ffc-adfd-fbd79b608e8f",
+      "name": "Send Client Confirmation (SES)",
+      "type": "n8n-nodes-base.awsSes",
+      "typeVersion": 1,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      },
+      "notes": "Per Policy §8: confirm receipt without implying representation is guaranteed."
+    },
+    {
+      "parameters": {
+        "fromEmail": "PASTE_YOUR_VERIFIED_SES_SENDER_EMAIL_HERE",
+        "toAddresses": "={{ [$node['Normalize From Webhook'] ? $node['Normalize From Webhook'].json.client_email : $node['Sample Intake Payload'].json.client_email] }}",
+        "subject": "Northfield Legal Aid — a couple more details needed",
+        "message": "={{ $json.client_message }}"
+      },
+      "id": "97a244bb-53e1-4ff5-8201-f775feba4793",
+      "name": "Send Missing-Info Request (SES)",
+      "type": "n8n-nodes-base.awsSes",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        220
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "PASTE_YOUR_VERIFIED_SES_SENDER_EMAIL_HERE",
+        "toAddresses": "={{ [$node['Normalize From Webhook'] ? $node['Normalize From Webhook'].json.client_email : $node['Sample Intake Payload'].json.client_email] }}",
+        "subject": "Northfield Legal Aid — update on your request",
+        "message": "={{ $json.reject_reason ? 'We are unable to take on your matter at this time: ' + $json.reject_reason : 'We are unable to take on your matter at this time.' }}"
+      },
+      "id": "ed36dae5-3b70-4fc9-898e-eed5f4ecc4c7",
+      "name": "Send Rejection Notice (SES)",
+      "type": "n8n-nodes-base.awsSes",
+      "typeVersion": 1,
+      "position": [
+        2660,
+        60
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const inItems = $input.all();\nconst candidates = inItems.map(i => ({\n  attorney_id: i.json.attorney_id,\n  name: i.json.name,\n  practice_areas: i.json.practice_areas,\n  availability: i.json.availability,\n  restrictions: i.json.restrictions,\n}));\nconst practice_area = inItems.length ? inItems[0].json.practice_area : '';\nreturn [{ json: { candidates, practice_area } }];"
+      },
+      "id": "bb2c260c-4380-43b0-96cd-5263db289e16",
+      "name": "Aggregate Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3180,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "notifications_sent",
+        "options": {}
+      },
+      "id": "902c4cb3-18f2-4f56-addc-0d38b1294935",
+      "name": "Split Out Notifications",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3700,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "topic",
+        "operation": "publish",
+        "topic": "PASTE_CASE_MANAGER_SNS_TOPIC_ARN_HERE (terraform output sns_case_manager_topic_arn)",
+        "subject": "=New case available: {{ $json.attorney_id }}",
+        "message": "={{ $json.message }}"
+      },
+      "id": "effc36a3-0326-4af1-b269-0d87c60401d0",
+      "name": "Notify Attorney (SNS)",
+      "type": "n8n-nodes-base.awsSns",
+      "typeVersion": 1,
+      "position": [
+        3700,
+        560
+      ],
+      "credentials": {
+        "aws": {
+          "id": "REPLACE_WITH_YOUR_AWS_CREDENTIAL_ID",
+          "name": "Northfield AWS account"
+        }
+      },
+      "notes": "PRODUCTION: swap SNS topic publish for a per-attorney SMS/Twilio node once each attorney's phone number is in the `attorneys` table."
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "sns_publish_results",
+        "options": {}
+      },
+      "id": "120029e4-9ae0-4406-a479-0f54ab86a317",
+      "name": "Reaggregate After Outreach",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3700,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO audit_log (case_id, classification, policy_evidence, assignment, logged_at)\nVALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5);",
+        "options": {
+          "queryReplacement": "={{ [$json.case_id, JSON.stringify($json.classification), JSON.stringify($json.policy_evidence), JSON.stringify($json.assignment), $json.logged_at] }}"
+        }
+      },
+      "id": "d53de280-f384-491c-b456-ebef6916a3de",
+      "name": "Insert Audit Log (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        5000,
+        160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "Northfield RDS Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize From Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Sample Intake Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize From Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Case ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Intake Payload": {
+      "main": [
+        [
+          {
+            "node": "Generate Case ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Case ID": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Check (Mock Lookup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Check (Mock Lookup)": {
+      "main": [
+        [
+          {
+            "node": "Is Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Found - Notify Case Manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classification & Eligibility Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Client Confirmation (SES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classification & Eligibility Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Policy Q&A Agent (RAG)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Attorney-Matching Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classification & Eligibility Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification & Eligibility Agent": {
+      "main": [
+        [
+          {
+            "node": "Missing Critical Info?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missing Critical Info?": {
+      "main": [
+        [
+          {
+            "node": "Compose Missing-Info Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Policy Q&A Agent (RAG)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Policy Q&A Agent (RAG)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Vector Store (RAG Tool)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Policy Q&A Agent (RAG)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini (Retrieval)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Policy Vector Store (RAG Tool)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Policy Q&A Agent (RAG)": {
+      "main": [
+        [
+          {
+            "node": "Wait - HITL 1 Case Manager Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - HITL 1 Case Manager Decision": {
+      "main": [
+        [
+          {
+            "node": "Decision = Reject?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision = Reject?": {
+      "main": [
+        [
+          {
+            "node": "Compose Rejection Notice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision = Override?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision = Override?": {
+      "main": [
+        [
+          {
+            "node": "Apply Manager Corrections",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approved - Continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Manager Corrections": {
+      "main": [
+        [
+          {
+            "node": "Route by Urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved - Continue": {
+      "main": [
+        [
+          {
+            "node": "Route by Urgency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Urgency": {
+      "main": [
+        [
+          {
+            "node": "Immediate High-Priority Outreach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Immediate High-Priority Outreach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Standard Matching Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Standard Matching Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Immediate High-Priority Outreach": {
+      "main": [
+        [
+          {
+            "node": "Attorney Candidate Pool (Mock Directory)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standard Matching Queue": {
+      "main": [
+        [
+          {
+            "node": "Attorney Candidate Pool (Mock Directory)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attorney Candidate Pool (Mock Directory)": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matching Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Attorney-Matching Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attorney-Matching Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Notifications (Simulated Send)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Notifications (Simulated Send)": {
+      "main": [
+        [
+          {
+            "node": "Split Out Notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Attorney Acceptance (SLA)": {
+      "main": [
+        [
+          {
+            "node": "Attorney Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attorney Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Assignment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HITL 2 - Escalate to Case Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Assignment": {
+      "main": [
+        [
+          {
+            "node": "Build Audit Log Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Missing-Info Request": {
+      "main": [
+        [
+          {
+            "node": "Send Missing-Info Request (SES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Rejection Notice": {
+      "main": [
+        [
+          {
+            "node": "Send Rejection Notice (SES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Candidates": {
+      "main": [
+        [
+          {
+            "node": "Attorney-Matching Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Notifications": {
+      "main": [
+        [
+          {
+            "node": "Notify Attorney (SNS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Attorney (SNS)": {
+      "main": [
+        [
+          {
+            "node": "Reaggregate After Outreach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reaggregate After Outreach": {
+      "main": [
+        [
+          {
+            "node": "Wait - Attorney Acceptance (SLA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Audit Log Entry": {
+      "main": [
+        [
+          {
+            "node": "Insert Audit Log (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
